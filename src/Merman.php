@@ -7,6 +7,7 @@ namespace Lukasss93\MermanPhp;
 use JsonException;
 use JsonSerializable;
 use Lukasss93\MermanPhp\Exception\InvalidOptionsException;
+use Lukasss93\MermanPhp\Exception\MermanException;
 use Lukasss93\MermanPhp\Ffi\NativeLibrary;
 
 /**
@@ -34,6 +35,9 @@ final class Merman
     /** @var array<string, mixed>|null */
     private ?array $catalog = null;
 
+    /** @var list<Font> */
+    private readonly array $fonts;
+
     /**
      * @param Options|array<string, mixed>|string|JsonSerializable|null $options Baseline options for every operation
      * @param list<Font|string> $fonts Fonts (or font file paths) used to measure and paint text
@@ -43,6 +47,8 @@ final class Merman
      * @param list<IconPack> $iconPacks IconifyJSON packs for diagrams that reference icons
      * @param int|null $timeout Default timeout of each operation, in milliseconds
      * @param NativeLibrary|string|null $library Loaded library, path to the shared library, or null to locate it
+     * @param bool $systemFonts Measures and paints text with the installed fonts that an SVG viewer on this
+     *        machine would use for the labels (see {@see SystemFonts}); `$fonts` are then appended as fallbacks
      */
     public function __construct(
         Options|array|string|JsonSerializable|null $options = null,
@@ -51,9 +57,17 @@ final class Merman
         array $iconPacks = [],
         private ?int $timeout = null,
         NativeLibrary|string|null $library = null,
+        bool $systemFonts = true,
     ) {
         $this->library = $library instanceof NativeLibrary ? $library : NativeLibrary::load($library);
         $this->optionsJson = Options::encode($options);
+
+        $fonts = array_map(static fn (Font|string $font): Font => Font::from($font), array_values($fonts));
+        if ($systemFonts) {
+            $fonts = [...$this->detectSystemFonts(), ...$fonts];
+        }
+        $this->fonts = $fonts;
+
         $this->engine = Engine::create(
             $this->library,
             $this->optionsJson,
@@ -435,6 +449,16 @@ final class Merman
         return $this->timeout;
     }
 
+    /**
+     * Fonts the engine measures and paints with (empty for deterministic measurement).
+     *
+     * @return list<Font>
+     */
+    public function fonts(): array
+    {
+        return $this->fonts;
+    }
+
     public function engine(): Engine
     {
         return $this->engine;
@@ -452,6 +476,37 @@ final class Merman
     {
         $this->engine->close();
         $this->exportEngine?->close();
+    }
+
+    /**
+     * Resolves the label font stack of the configured theme to installed fonts.
+     *
+     * A probe diagram is rendered with deterministic measurement to read the `font-family` stack
+     * that the SVG output declares for labels, which depends on the selected theme.
+     *
+     * @return list<Font>
+     */
+    private function detectSystemFonts(): array
+    {
+        $probe = Engine::create($this->library, $this->optionsJson);
+
+        try {
+            $svg = $probe->execute(Operation::Svg, "flowchart LR\n  A[A]")->data;
+        } finally {
+            $probe->close();
+        }
+
+        $stack = SystemFonts::stackFromSvg($svg) ?? SystemFonts::DEFAULT_STACK;
+        $fonts = SystemFonts::resolve($stack);
+
+        if ($fonts === []) {
+            throw new MermanException(sprintf(
+                'No installed font matches the label font stack %s. Install one of these fonts or pass them with the "fonts" argument.',
+                is_string($stack) ? $stack : implode(', ', $stack),
+            ));
+        }
+
+        return $fonts;
     }
 
     /**

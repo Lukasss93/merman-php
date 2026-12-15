@@ -170,6 +170,59 @@ $merman->renderToFile("flowchart LR\n  A[日本語] --> B", 'cjk.png');
 A label the selected fonts cannot shape fails with a `RenderException` instead of silently
 switching font. SVG never embeds the fonts.
 
+### Text measurement and SVG viewers
+
+Mermaid sizes every node from the measured width of its label. Without fonts, Merman uses
+**deterministic metrics** that approximate Mermaid's default fonts; the SVG keeps real text, and
+the viewer then draws it with whatever font it resolves from the SVG font stack
+(`"trebuchet ms", verdana, arial, sans-serif`). When that font is wider than the estimate, a
+label can wrap onto one more line than the layout reserved and overflow its box. Browser-based
+renderers such as the Merman playground avoid this by measuring with the browser's own fonts.
+
+Let the library pick the installed fonts a viewer on this machine would use:
+
+```php
+$merman = new Merman(systemFonts: true);
+$merman->fonts(); // e.g. LiberationSans-Regular.ttf, LiberationSans-Bold.ttf, NotoSans-Regular.ttf
+```
+
+It renders a probe diagram to read the label `font-family` stack of the configured theme
+(`"Recursive Variable", arial, sans-serif` for the default one, `"Inter", "Segoe UI", "Arial", ...`
+for `studio`) and resolves it like a viewer: through fontconfig (`fc-match`) when available,
+so `arial` becomes Liberation Sans on most Linux systems, otherwise by searching the standard
+font directories of macOS and Windows. It uses the first installed family (regular and bold)
+plus the generic `sans-serif` font as fallback. Fonts passed with `fonts:` are appended as
+further fallbacks, for example for scripts the primary font does not cover:
+
+```php
+use Lukasss93\MermanPhp\SystemFonts;
+
+$merman = new Merman(fonts: [SystemFonts::forLanguage('ja')], systemFonts: true);
+```
+
+The detection reflects the machine running PHP: if the SVG is viewed elsewhere, its fonts may
+differ. `SystemFonts::resolve()`, `find()` and `forLanguage()` can also be used directly.
+
+You can also choose the fonts yourself, e.g. Liberation Sans, which is what `arial` resolves to
+on most Linux systems:
+
+```php
+$merman = new Merman(fonts: [
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf',
+    '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf',
+]);
+```
+
+To make the SVG independent of the viewer's fonts, convert the text to outlines (paths) with an
+engine that has fonts, like the one above. The output is larger and its text is no longer
+selectable:
+
+```php
+$svg = $merman->renderSvg($source, Options::make()->textOutlines());
+```
+
+PNG, JPEG and PDF don't have this problem: they are measured and painted with the same fonts.
+
 ### Icon packs
 
 Diagrams such as `architecture-beta` can reference [Iconify](https://iconify.design/) icons.
