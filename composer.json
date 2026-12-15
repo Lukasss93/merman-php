@@ -1,0 +1,17 @@
+{
+    "name": "lukasss93/mermaid-php",
+    "type": "library",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "Lukasss93\\MermaidPhp\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Luca Patera",
+            "email": "lucapatera@outlook.it"
+        }
+    ],
+    "require": {}
+}
