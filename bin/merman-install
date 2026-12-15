@@ -1,0 +1,103 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Lukasss93\MermanPhp\Ffi\NativeLibrary;
+use Lukasss93\MermanPhp\Ffi\Platform;
+use Lukasss93\MermanPhp\Installer\SdkInstaller;
+
+$autoloaders = array_filter([
+    $GLOBALS['_composer_autoload_path'] ?? null,
+    __DIR__ . '/../vendor/autoload.php',
+    __DIR__ . '/../../../autoload.php',
+]);
+
+foreach ($autoloaders as $autoloader) {
+    if (is_file($autoloader)) {
+        require $autoloader;
+        break;
+    }
+}
+
+if (!class_exists(SdkInstaller::class)) {
+    fwrite(STDERR, "Unable to find the Composer autoloader. Run \"composer install\" first.\n");
+    exit(1);
+}
+
+$usage = <<<TXT
+Downloads the prebuilt Merman native library used by lukasss93/mermaid-php.
+
+Usage:
+  merman-install [options]
+
+Options:
+  --release=VERSION   Merman SDK release to install (default: %s)
+  --flavor=FLAVOR     full (math + ELK layout), math, or standard (default: full)
+  --target=TRIPLE     Target triple, e.g. x86_64-unknown-linux-gnu (default: current platform)
+  --dir=PATH          Base installation directory (default: the package lib/ directory)
+  --force             Reinstall even if the same release is already installed
+  -q, --quiet         Only print errors
+  -h, --help          Show this help
+
+Supported targets: %s
+
+TXT;
+
+$options = getopt('qh', ['release:', 'flavor:', 'target:', 'dir:', 'force', 'quiet', 'help']);
+if ($options === false) {
+    $options = [];
+}
+
+$targets = implode(', ', array_map(static fn (Platform $p): string => $p->value, Platform::cases()));
+
+if (isset($options['h']) || isset($options['help'])) {
+    printf($usage, NativeLibrary::SDK_VERSION, $targets);
+    exit(0);
+}
+
+$quiet = isset($options['q']) || isset($options['quiet']);
+$option = static function (string $name, ?string $default = null) use ($options): ?string {
+    $value = $options[$name] ?? $default;
+
+    return is_array($value) ? (string) end($value) : $value;
+};
+
+try {
+    $target = $option('target');
+    $platform = $target !== null ? Platform::tryFrom($target) : Platform::current();
+
+    if ($platform === null) {
+        throw new InvalidArgumentException(sprintf('Unsupported target "%s". Supported targets: %s', $target, $targets));
+    }
+
+    $installer = new SdkInstaller($quiet ? null : static function (string $message): void {
+        fwrite(STDOUT, '[merman] ' . $message . PHP_EOL);
+    });
+
+    $path = $installer->install(
+        $option('release', NativeLibrary::SDK_VERSION),
+        $option('flavor', 'full'),
+        $platform,
+        $option('dir'),
+        isset($options['force']),
+    );
+
+    if ($target === null && extension_loaded('ffi')) {
+        try {
+            $library = NativeLibrary::load($path);
+            if (!$quiet) {
+                fwrite(STDOUT, sprintf('[merman] Loaded Merman %s (native ABI %d)', $library->packageVersion(), $library->abiVersion()) . PHP_EOL);
+            }
+        } catch (Throwable $e) {
+            fwrite(STDERR, '[merman] Warning: the library was installed but could not be loaded: ' . $e->getMessage() . PHP_EOL);
+        }
+    }
+
+    if ($option('dir') !== null && !$quiet) {
+        fwrite(STDOUT, sprintf('[merman] Set %s=%s to use this library', 'MERMAN_FFI_LIBRARY', $path) . PHP_EOL);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, '[merman] Error: ' . $e->getMessage() . PHP_EOL);
+    exit(1);
+}

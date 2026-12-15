@@ -1,17 +1,56 @@
 {
-    "name": "lukasss93/mermaid-php",
+    "name": "lukasss93/merman-php",
+    "description": "Render Mermaid diagrams to SVG, PNG, JPEG, PDF and ASCII from PHP, natively, through FFI bindings to the Merman Rust renderer.",
     "type": "library",
     "license": "MIT",
-    "autoload": {
-        "psr-4": {
-            "Lukasss93\\MermaidPhp\\": "src/"
-        }
-    },
+    "keywords": [
+        "mermaid",
+        "merman",
+        "diagram",
+        "svg",
+        "png",
+        "pdf",
+        "ffi",
+        "flowchart",
+        "renderer"
+    ],
     "authors": [
         {
             "name": "Luca Patera",
             "email": "lucapatera@outlook.it"
         }
     ],
-    "require": {}
+    "require": {
+        "php": ">=8.2",
+        "ext-ffi": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^11.5 || ^12.0"
+    },
+    "suggest": {
+        "ext-curl": "Used by merman-install to download the native library",
+        "ext-zip": "Used by merman-install to extract the Windows SDK"
+    },
+    "autoload": {
+        "psr-4": {
+            "Lukasss93\\MermanPhp\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Lukasss93\\MermanPhp\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/merman-install"
+    ],
+    "scripts": {
+        "merman-install": "@php bin/merman-install",
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }
