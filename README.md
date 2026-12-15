@@ -262,13 +262,55 @@ $merman->drawList($source, $options);       // DrawList v1 paint commands (compa
 
 ### Themes
 
+Two kinds of themes are available.
+
+**Classic Mermaid themes** — `default`, `base`, `dark`, `forest`, `neutral`, `neo`, `neo-dark`,
+`redux`, `redux-dark`, `redux-color`, `redux-dark-color` — are selected through the Mermaid
+configuration:
+
 ```php
+$svg = $merman->renderSvg($source, Options::make()->mermaidTheme('redux-dark'));
+
+// For every diagram
+$merman = new Merman(Options::make()->mermaidTheme('redux'));
+
+// Custom colors: start from `base` and set themeVariables
+$svg = $merman->renderSvg($source, Options::make()->mermaidTheme('base', [
+    'primaryColor' => '#ffcc00',
+    'lineColor' => '#333333',
+]));
+
+$merman->metadata('supported-themes'); // ["default", "base", "dark", ..., "redux-dark-color"]
+```
+
+As on mermaid.live, the theme can also be chosen inside the diagram with frontmatter:
+
+```text
+---
+config:
+  theme: redux-dark
+---
+flowchart LR
+  A --> B
+```
+
+**Native Merman themes** — `studio`, `prism`, `paper`, `swiss`, `gruvbox`, `tokyo`, `blueprint`,
+`cyberpunk`, `aurora`, `sketch`, ... — come with light and/or dark appearances and can be
+exported, edited and recompiled as Theme v2 documents:
+
+```php
+$svg = $merman->renderSvg($source, Options::make()->theme('tokyo', 'dark'));
+
 $merman->themeCatalog();                          // presets, appearances, swatches
 $document = $merman->exportThemePreset('studio'); // editable Theme v2 document
 $document['appearances']['dark']['seed']['accent'] = '#ff5500';
 $merman->resolveTheme($document, 'dark');         // ['ok' => true, 'resolved' => ..., 'notices' => ...]
 $merman->renderSvg($source, Options::make()->theme($document, 'dark'));
 ```
+
+When both are set, the native theme wins by default. Themes also change the label fonts (the
+`redux` themes use a monospace font): with `systemFonts: true`, pass the theme to the
+constructor so that the detected fonts match it.
 
 ### Introspection
 
