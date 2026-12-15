@@ -198,7 +198,7 @@ final class SdkInstaller
             CURLOPT_MAXREDIRS => 10,
             CURLOPT_FAILONERROR => true,
             CURLOPT_CONNECTTIMEOUT => 30,
-            CURLOPT_USERAGENT => 'mermaid-php-installer',
+            CURLOPT_USERAGENT => 'merman-php-installer',
         ]);
 
         $ok = curl_exec($handle);
@@ -218,7 +218,7 @@ final class SdkInstaller
             'http' => [
                 'follow_location' => 1,
                 'max_redirects' => 10,
-                'user_agent' => 'mermaid-php-installer',
+                'user_agent' => 'merman-php-installer',
                 'timeout' => 60,
             ],
         ]);

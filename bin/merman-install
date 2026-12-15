@@ -26,7 +26,7 @@ if (!class_exists(SdkInstaller::class)) {
 }
 
 $usage = <<<TXT
-Downloads the prebuilt Merman native library used by lukasss93/mermaid-php.
+Downloads the prebuilt Merman native library used by lukasss93/merman-php.
 
 Usage:
   merman-install [options]

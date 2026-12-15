@@ -57,7 +57,7 @@ final class Merman
         array $iconPacks = [],
         private ?int $timeout = null,
         NativeLibrary|string|null $library = null,
-        bool $systemFonts = true,
+        bool $systemFonts = false,
     ) {
         $this->library = $library instanceof NativeLibrary ? $library : NativeLibrary::load($library);
         $this->optionsJson = Options::encode($options);

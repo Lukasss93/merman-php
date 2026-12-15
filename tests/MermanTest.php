@@ -88,7 +88,7 @@ final class MermanTest extends NativeTestCase
 
     public function testRendersToFile(): void
     {
-        $path = sys_get_temp_dir() . '/mermaid-php-test-' . bin2hex(random_bytes(4)) . '.png';
+        $path = sys_get_temp_dir() . '/merman-php-test-' . bin2hex(random_bytes(4)) . '.png';
 
         try {
             $result = $this->merman->renderToFile(self::FLOWCHART, $path);

@@ -7,7 +7,7 @@
          failOnRisky="true"
          failOnWarning="true">
     <testsuites>
-        <testsuite name="mermaid-php">
+        <testsuite name="merman-php">
             <directory>tests</directory>
         </testsuite>
     </testsuites>

@@ -1,4 +1,4 @@
-# mermaid-php
+# merman-php
 
 Render [Mermaid](https://mermaid.js.org/) diagrams from PHP to **SVG, PNG, JPEG, PDF and
 Unicode/ASCII text**, and parse, lint and validate them. No Node.js, no headless browser: the
@@ -28,7 +28,7 @@ This version targets Merman **0.12.4** (native ABI 4, Mermaid 12.4.1 syntax).
 ## Installation
 
 ```bash
-composer require lukasss93/mermaid-php
+composer require lukasss93/merman-php
 vendor/bin/merman-install
 ```
 
